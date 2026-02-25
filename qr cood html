@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Studio — BACF</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════
+   DESIGN DIRECTION: Cyber-luxury dark
+   Neon cyan + deep void + glass cards
+   UNFORGETTABLE: Animated QR reveal
+   with scanline effect
+══════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:       #050810;
+  --deep:     #090d1a;
+  --card:     #0f1526;
+  --glass:    rgba(255,255,255,0.04);
+  --rim:      rgba(255,255,255,0.07);
+  --rim2:     rgba(0,240,255,0.18);
+
+  --cyan:     #00f0ff;
+  --cyan2:    #00c8d8;
+  --cyan3:    rgba(0,240,255,0.08);
+  --violet:   #7c5cfc;
+  --violet2:  #5b3fd4;
+  --pink:     #ff2d78;
+  --green:    #00ff88;
+
+  --t1:  #eef2ff;
+  --t2:  #7b8ab8;
+  --t3:  #3a4468;
+
+  --glow-c: 0 0 30px rgba(0,240,255,.3), 0 0 60px rgba(0,240,255,.1);
+  --glow-v: 0 0 30px rgba(124,92,252,.3);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans Bengali', sans-serif;
+  background: var(--bg);
+  color: var(--t1);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── ANIMATED BG ── */
+.bg-art {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.bg-art::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%,   rgba(124,92,252,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 60% at 80% 100%,  rgba(0,240,255,.08)  0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50%  50%,  rgba(255,45,120,.04) 0%, transparent 60%);
+}
+/* Scanning grid */
+.bg-art::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,240,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,240,255,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridShift 20s linear infinite;
+}
+@keyframes gridShift { to { background-position: 40px 40px; } }
+
+/* Floating orbs */
+.orb {
+  position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+  animation: drift var(--d,12s) ease-in-out infinite alternate;
+}
+.orb1 { width:400px; height:400px; background:rgba(124,92,252,.1); top:-100px; left:-100px; --d:15s; }
+.orb2 { width:300px; height:300px; background:rgba(0,240,255,.07); bottom:0; right:-80px; --d:11s; }
+.orb3 { width:200px; height:200px; background:rgba(255,45,120,.06); top:50%; left:50%; --d:18s; }
+@keyframes drift { from{transform:translate(0,0) scale(1)} to{transform:translate(40px,30px) scale(1.1)} }
+
+/* ── LAYOUT ── */
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 520px; margin: 0 auto;
+  padding: 0 16px 60px;
+}
+
+/* ── PROFILE HEADER ── */
+.profile-bar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px 0 10px;
+  border-bottom: 1px solid var(--rim);
+  margin-bottom: 24px; cursor: pointer;
+  transition: .25s;
+}
+.profile-bar:hover .avatar-wrap { box-shadow: var(--glow-c); }
+.avatar-wrap {
+  position: relative; width: 56px; height: 56px;
+  border-radius: 18px; flex-shrink: 0;
+  border: 2px solid var(--rim2);
+  overflow: hidden; transition: .3s;
+  background: linear-gradient(135deg, var(--violet), var(--cyan2));
+  cursor: pointer;
+}
+.avatar-wrap img {
+  width: 100%; height: 100%; object-fit: cover; display: none;
+}
+.avatar-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; font-weight: 800; color: #fff;
+  font-family: 'Syne', sans-serif;
+}
+.avatar-edit-hint {
+  position: absolute; inset: 0; background: rgba(0,0,0,.55);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .6rem; color: var(--cyan); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  opacity: 0; transition: .2s;
+}
+.avatar-wrap:hover .avatar-edit-hint { opacity: 1; }
+
+.profile-info { flex: 1; }
+.profile-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.05rem; font-weight: 800; color: var(--t1);
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+}
+.profile-name .edit-ico { font-size: .7rem; color: var(--t3); opacity: 0; transition: .2s; }
+.profile-name:hover .edit-ico { opacity: 1; color: var(--cyan); }
+.profile-name-input {
+  background: transparent; border: none; border-bottom: 2px solid var(--cyan);
+  outline: none; color: var(--t1); font-family: 'Syne', sans-serif;
+  font-size: 1.05rem; font-weight: 800; width: 200px; padding: 2px 0;
+}
+.profile-sub { font-size: .72rem; color: var(--t3); font-weight: 600; margin-top: 3px; }
+
+.bacf-badge {
+  font-size: .62rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+  background: linear-gradient(135deg, rgba(124,92,252,.15), rgba(0,240,255,.1));
+  border: 1px solid var(--rim2); color: var(--cyan);
+  padding: 5px 12px; border-radius: 20px;
+}
+
+/* ── APP TITLE ── */
+.app-hero { margin-bottom: 28px; }
+.app-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 2.4rem; font-weight: 800; line-height: 1;
+  background: linear-gradient(135deg, #fff 0%, var(--cyan) 50%, var(--violet) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.app-sub {
+  font-size: .8rem; color: var(--t3); font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.dot { width: 4px; height: 4px; border-radius: 50%; background: var(--cyan); display: inline-block; }
+
+/* ── TABS ── */
+.tabs {
+  display: flex; gap: 4px;
+  background: var(--card); border: 1px solid var(--rim);
+  border-radius: 16px; padding: 4px;
+  margin-bottom: 22px;
+}
+.tab-btn {
+  flex: 1; padding: 10px; border-radius: 12px;
+  background: none; border: none; cursor: pointer;
+  font-family: 'Noto Sans Bengali', sans-serif;
+  font-size: .8rem; font-weight: 700; color: var(--t3);
+  transition: .25s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  text-transform: uppercase; letter-spacing: .8px;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--violet2), var(--violet));
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(124,92,252,.4);
+}
+.tab-btn:hover:not(.active) { color: var(--t1); background: rgba(255,255,255,.04); }
+
+.tab-panel { display: none; animation: fadeUp .35s ease; }
+.tab-panel.active { display: block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── GENERATOR CARD ── */
+.gen-card {
+  background: var(--card);
+  border: 1px solid var(--rim);
+  border-radius: 24px; padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.4);
+  position: relative; overflow: hidden;
+}
+.gen-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), transparent);
+}
+
+.field-label {
+  font-size: .7rem; font-weight: 800; color: var(--t3);
+  text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.field-label .lbl-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); }
+
+.input-wrap {
+  position: relative; margin-bottom: 16px;
+}
+.qr-input {
+  width: 100%; padding: 14px 18px;
+  background: rgba(255,255,255,.04);
+  border: 1.5px solid var(--rim);
+  border-radius: 14px;
+  color: var(--t1); font-family: 'Noto Sans Bengali', sans-serif;
+  font-size: .97rem; outline: none; transition: .3s;
+  resize: none; min-height: 100px; line-height: 1.6;
+}
+.qr-input::placeholder { color: var(--t3); }
+.qr-input:focus {
+  border-color: rgba(0,240,255,.5);
+  background: rgba(0,240,255,.03);
+  box-shadow: 0 0 0 3px rgba(0,240,255,.07), inset 0 0 20px rgba(0,240,255,.02);
+}
+.char-count {
+  position: absolute; bottom: 12px; right: 14px;
+  font-size: .68rem; color: var(--t3); font-weight: 600;
+  font-family: 'Syne', sans-serif;
+}
+.char-count.warn { color: var(--pink); }
+
+/* Size Options */
+.size-row { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.size-chip {
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  border: 1.5px solid var(--rim); background: none;
+  color: var(--t3); font-size: .75rem; font-weight: 700;
+  font-family: 'Syne', sans-serif; transition: .2s;
+}
+.size-chip.active {
+  border-color: var(--cyan); color: var(--cyan);
+  background: rgba(0,240,255,.08);
+}
+.size-chip:hover:not(.active) { border-color: var(--t3); color: var(--t2); }
+
+/* Color Options */
+.color-row { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; }
+.color-opt {
+  width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+  border: 2.5px solid transparent; transition: .2s;
+  flex-shrink: 0;
+}
+.color-opt.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 12px rgba(255,255,255,.3); }
+.color-custom { display: flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--t3); font-weight: 600; }
+.color-custom input[type=color] {
+  width: 30px; height: 30px; border-radius: 8px; border: none; cursor: pointer;
+  background: none; padding: 0;
+}
+
+/* Generate Button */
+.gen-btn {
+  width: 100%; padding: 16px;
+  background: linear-gradient(135deg, var(--violet), var(--cyan2));
+  border: none; border-radius: 14px; cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem; font-weight: 800; color: #fff;
+  letter-spacing: 1px; text-transform: uppercase;
+  transition: .3s; position: relative; overflow: hidden;
+  box-shadow: 0 6px 24px rgba(124,92,252,.4);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.gen-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--cyan2), var(--violet));
+  opacity: 0; transition: .3s;
+}
+.gen-btn:hover::before { opacity: 1; }
+.gen-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(124,92,252,.5); }
+.gen-btn:active { transform: translateY(0); }
+.gen-btn span { position: relative; z-index: 1; }
+.gen-btn .btn-icon { position: relative; z-index: 1; font-size: 1.1rem; }
+
+/* ── QR PREVIEW ── */
+.preview-wrap {
+  background: var(--card); border: 1px solid var(--rim);
+  border-radius: 24px; padding: 28px;
+  text-align: center; position: relative; overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,.4);
+}
+.preview-wrap::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--violet), var(--cyan), transparent);
+}
+
+.preview-empty {
+  padding: 40px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.empty-qr-art {
+  width: 120px; height: 120px; border-radius: 20px;
+  border: 2px dashed var(--rim2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem; color: var(--t3);
+  position: relative; overflow: hidden;
+}
+.empty-qr-art::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--cyan3), rgba(124,92,252,.06));
+  animation: shimmer 2.5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%,100%{opacity:.5} 50%{opacity:1} }
+.empty-txt { font-size: .85rem; color: var(--t3); font-weight: 600; }
+
+/* QR Frame */
+.qr-frame {
+  display: inline-block; position: relative;
+  padding: 16px; border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--glow-c), 0 0 0 1px rgba(0,240,255,.2);
+  animation: qrReveal .5s cubic-bezier(.34,1.56,.64,1);
+  margin-bottom: 18px;
+}
+@keyframes qrReveal {
+  from { transform: scale(0.7) rotate(-5deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg);    opacity: 1; }
+}
+/* Scanline effect */
+.qr-frame::after {
+  content: ''; position: absolute; left: 16px; right: 16px; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  top: 16px; border-radius: 2px;
+  animation: scanLine 2s ease-in-out infinite;
+  box-shadow: 0 0 10px var(--cyan);
+}
+@keyframes scanLine {
+  0%  { top: 16px;   opacity: 1; }
+  90% { top: calc(100% - 16px); opacity: 1; }
+  100%{ top: calc(100% - 16px); opacity: 0; }
+}
+.qr-frame img { display: block; border-radius: 4px; }
+
+/* Corner brackets */
+.qr-frame .corner {
+  position: absolute; width: 18px; height: 18px;
+  border-color: var(--cyan); border-style: solid;
+}
+.qr-frame .corner.tl { top:6px; left:6px;  border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+.qr-frame .corner.tr { top:6px; right:6px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+.qr-frame .corner.bl { bottom:6px; left:6px;  border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+.qr-frame .corner.br { bottom:6px; right:6px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+.qr-text-preview {
+  font-size: .78rem; color: var(--t2); font-weight: 500;
+  margin-bottom: 16px; max-width: 280px; margin-left: auto; margin-right: auto;
+  word-break: break-all; line-height: 1.5;
+}
+
+/* Action Buttons */
+.action-row { display: flex; gap: 10px; justify-content: center; }
+.act-btn {
+  padding: 11px 22px; border-radius: 12px; cursor: pointer;
+  font-family: 'Syne', sans-serif; font-size: .8rem; font-weight: 800;
+  border: none; transition: .25s; display: flex; align-items: center; gap: 7px;
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.act-btn.dl {
+  background: linear-gradient(135deg, var(--green), #00cc6a);
+  color: var(--bg);
+  box-shadow: 0 4px 16px rgba(0,255,136,.3);
+}
+.act-btn.dl:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,255,136,.5); }
+.act-btn.copy {
+  background: rgba(255,255,255,.06); border: 1.5px solid var(--rim);
+  color: var(--t1);
+}
+.act-btn.copy:hover { background: rgba(255,255,255,.1); border-color: var(--cyan); color: var(--cyan); }
+.act-btn.share {
+  background: rgba(255,45,120,.1); border: 1.5px solid rgba(255,45,120,.3);
+  color: var(--pink);
+}
+.act-btn.share:hover { background: rgba(255,45,120,.2); }
+
+/* ── HISTORY ── */
+.hist-empty {
+  text-align: center; padding: 48px 20px;
+  color: var(--t3); font-size: .88rem; font-weight: 600;
+}
+.hist-empty .big-ico { font-size: 2.5rem; display: block; margin-bottom: 12px; }
+
+.hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.hist-card {
+  background: var(--card); border: 1px solid var(--rim);
+  border-radius: 18px; padding: 14px; cursor: pointer;
+  transition: .25s; position: relative; overflow: hidden;
+}
+.hist-card:hover {
+  border-color: rgba(0,240,255,.25);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.hist-card::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,240,255,.04), transparent);
+  opacity: 0; transition: .3s;
+}
+.hist-card:hover::after { opacity: 1; }
+
+.hist-qr-thumb {
+  background: #fff; border-radius: 10px; padding: 8px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 10px; aspect-ratio: 1;
+  box-shadow: 0 2px 10px rgba(0,0,0,.3);
+  overflow: hidden;
+}
+.hist-qr-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.hist-text {
+  font-size: .72rem; color: var(--t2); font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-bottom: 6px;
+}
+.hist-time { font-size: .62rem; color: var(--t3); font-weight: 600; }
+.hist-actions {
+  display: flex; gap: 5px; margin-top: 8px; position: relative; z-index: 1;
+}
+.hist-btn {
+  flex: 1; padding: 6px; border-radius: 8px; border: none; cursor: pointer;
+  font-family: 'Syne', sans-serif; font-size: .65rem; font-weight: 800;
+  text-transform: uppercase; transition: .2s;
+}
+.hist-btn.view { background: rgba(0,240,255,.1); color: var(--cyan); }
+.hist-btn.view:hover { background: rgba(0,240,255,.2); }
+.hist-btn.del { background: rgba(255,45,120,.1); color: var(--pink); }
+.hist-btn.del:hover { background: rgba(255,45,120,.2); }
+
+.hist-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.hist-count {
+  font-size: .72rem; font-weight: 700; color: var(--t3);
+  background: var(--card); border: 1px solid var(--rim);
+  padding: 4px 12px; border-radius: 20px;
+}
+.clear-all-btn {
+  background: rgba(255,45,120,.08); border: 1px solid rgba(255,45,120,.2);
+  color: var(--pink); padding: 5px 14px; border-radius: 20px;
+  font-size: .7rem; font-weight: 800; cursor: pointer; font-family: 'Syne', sans-serif;
+  text-transform: uppercase; letter-spacing: .5px; transition: .2s;
+}
+.clear-all-btn:hover { background: rgba(255,45,120,.18); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--card); border: 1px solid var(--rim2);
+  color: var(--t1); padding: 11px 22px; border-radius: 30px;
+  font-size: .82rem; font-weight: 700; z-index: 9999;
+  transition: .35s cubic-bezier(.34,1.56,.64,1);
+  white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.ok  { border-left: 3px solid var(--green); }
+.toast.err { border-left: 3px solid var(--pink); }
+.toast.info { border-left: 3px solid var(--cyan); }
+
+/* ── LOADING SPINNER ON BTN ── */
+.spin-sm {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff;
+  animation: spinX .7s linear infinite; flex-shrink: 0;
+}
+@keyframes spinX { to{transform:rotate(360deg)} }
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center; padding: 28px 0 8px;
+  border-top: 1px solid var(--rim);
+  margin-top: 8px;
+}
+.footer-team {
+  font-family: 'Syne', sans-serif;
+  font-size: .7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+  background: linear-gradient(135deg, var(--violet), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+.footer-dev {
+  font-size: .72rem; color: var(--t3); font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.footer-tg {
+  color: #2CA5E0; text-decoration: none; font-weight: 700;
+  transition: .2s;
+}
+.footer-tg:hover { color: var(--cyan); }
+
+/* ── MODAL (view history item) ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,.8); backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; visibility: hidden; transition: .3s;
+}
+.modal-overlay.show { opacity: 1; visibility: visible; }
+.modal-box {
+  background: var(--card); border: 1px solid var(--rim2);
+  border-radius: 28px; padding: 28px; max-width: 340px; width: 100%;
+  text-align: center;
+  animation: modalIn .35s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: var(--glow-v);
+}
+@keyframes modalIn { from{transform:scale(.85);opacity:0} to{transform:scale(1);opacity:1} }
+.modal-title {
+  font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800;
+  margin-bottom: 6px; color: var(--t1);
+}
+.modal-text {
+  font-size: .78rem; color: var(--t2); word-break: break-all;
+  margin-bottom: 20px; line-height: 1.6;
+  max-height: 80px; overflow-y: auto;
+}
+.modal-qr-frame {
+  display: inline-block; background: #fff;
+  border-radius: 16px; padding: 14px;
+  box-shadow: var(--glow-c); margin-bottom: 20px;
+}
+.modal-qr-frame img { display: block; border-radius: 4px; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-btns .act-btn { flex: 1; justify-content: center; }
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: rgba(255,255,255,.06); border: none; border-radius: 10px;
+  width: 32px; height: 32px; cursor: pointer; color: var(--t3);
+  font-size: 1rem; display: flex; align-items: center; justify-content: center;
+  transition: .2s;
+}
+.modal-close:hover { background: rgba(255,45,120,.15); color: var(--pink); }
+
+/* Hidden file input */
+#avatarInput { display: none; }
+
+/* ── SETTINGS SECTION within profile ── */
+.profile-edit-panel {
+  background: var(--card); border: 1px solid var(--rim);
+  border-radius: 20px; padding: 18px; margin-bottom: 22px;
+  display: none; animation: fadeUp .3s ease;
+}
+.profile-edit-panel.open { display: block; }
+.pep-title {
+  font-size: .7rem; font-weight: 800; color: var(--t3);
+  text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px;
+}
+.name-edit-row { display: flex; gap: 8px; align-items: center; }
+.name-edit-input {
+  flex: 1; padding: 10px 14px;
+  background: rgba(255,255,255,.04);
+  border: 1.5px solid var(--rim); border-radius: 10px;
+  color: var(--t1); font-family: 'Noto Sans Bengali', sans-serif;
+  font-size: .9rem; outline: none; transition: .25s;
+}
+.name-edit-input:focus { border-color: var(--cyan); background: rgba(0,240,255,.03); }
+.save-name-btn {
+  padding: 10px 18px; border-radius: 10px; border: none;
+  background: linear-gradient(135deg, var(--violet), var(--cyan2));
+  color: #fff; font-family: 'Syne', sans-serif; font-size: .8rem; font-weight: 800;
+  cursor: pointer; transition: .2s; text-transform: uppercase;
+}
+.save-name-btn:hover { opacity: .9; transform: translateY(-1px); }
+.avatar-edit-btn {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 10px 14px; border-radius: 10px;
+  background: rgba(255,255,255,.04); border: 1.5px solid var(--rim);
+  color: var(--t2); font-size: .82rem; font-weight: 600; margin-top: 10px;
+  transition: .2s;
+}
+.avatar-edit-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* Responsive */
+@media(max-width:380px) {
+  .hist-grid { grid-template-columns: 1fr; }
+  .app-title { font-size: 2rem; }
+  .action-row { flex-wrap: wrap; }
+  .act-btn { font-size: .72rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- BG ART -->
+<div class="bg-art">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- MAIN WRAP -->
+<div class="wrap">
+
+  <!-- PROFILE BAR -->
+  <div class="profile-bar" id="profileBar" onclick="toggleProfileEdit()">
+    <div class="avatar-wrap" id="avatarWrap">
+      <img id="avatarImg" src="" alt="">
+      <div class="avatar-placeholder" id="avatarPlaceholder">?</div>
+      <div class="avatar-edit-hint">পরিবর্তন</div>
+    </div>
+    <div class="profile-info">
+      <div class="profile-name" id="profileNameDisplay">
+        আপনার নাম <span class="edit-ico">✎</span>
+      </div>
+      <div class="profile-sub">QR Studio · BACF</div>
+    </div>
+    <div class="bacf-badge">BACF</div>
+  </div>
+
+  <!-- PROFILE EDIT PANEL -->
+  <div class="profile-edit-panel" id="profileEditPanel">
+    <div class="pep-title">প্রোফাইল সম্পাদনা</div>
+    <div class="name-edit-row">
+      <input type="text" class="name-edit-input" id="nameEditInput" placeholder="আপনার নাম লিখুন...">
+      <button class="save-name-btn" onclick="saveName()">Save</button>
+    </div>
+    <label class="avatar-edit-btn" for="avatarInput">
+      📷 প্রোফাইল ছবি পরিবর্তন করুন
+    </label>
+    <input type="file" id="avatarInput" accept="image/*" onchange="handleAvatar(this)">
+  </div>
+
+  <!-- APP HERO -->
+  <div class="app-hero">
+    <h1 class="app-title">QR Studio</h1>
+    <div class="app-sub">
+      <div class="dot"></div>
+      GOQR API · Instant Generator
+      <div class="dot"></div>
+      BACF
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-gen" onclick="switchTab('gen')">
+      ⚡ জেনারেটর
+    </button>
+    <button class="tab-btn" id="tab-hist" onclick="switchTab('hist')">
+      🕒 হিস্টোরি
+    </button>
+  </div>
+
+  <!-- ═══ GENERATOR TAB ═══ -->
+  <div class="tab-panel active" id="panel-gen">
+
+    <!-- Input Card -->
+    <div class="gen-card">
+      <div class="field-label"><span class="lbl-dot"></span> টেক্সট / URL / ডেটা</div>
+      <div class="input-wrap">
+        <textarea
+          class="qr-input"
+          id="qrInput"
+          placeholder="এখানে লিখুন — Text, URL, Phone, Email, WiFi..."
+          maxlength="2000"
+          oninput="updateCharCount()"
+        ></textarea>
+        <div class="char-count" id="charCount">0 / 2000</div>
+      </div>
+
+      <div class="field-label"><span class="lbl-dot"></span> সাইজ</div>
+      <div class="size-row" id="sizeRow">
+        <button class="size-chip active" data-size="150" onclick="selectSize(this)">150px</button>
+        <button class="size-chip"        data-size="200" onclick="selectSize(this)">200px</button>
+        <button class="size-chip"        data-size="300" onclick="selectSize(this)">300px</button>
+        <button class="size-chip"        data-size="400" onclick="selectSize(this)">400px</button>
+        <button class="size-chip"        data-size="500" onclick="selectSize(this)">500px</button>
+      </div>
+
+      <div class="field-label"><span class="lbl-dot"></span> QR রঙ</div>
+      <div class="color-row" id="colorRow">
+        <div class="color-opt active" style="background:#000000" data-color="000000" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#1e3a8a" data-color="1e3a8a" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#7c3aed" data-color="7c3aed" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#dc2626" data-color="dc2626" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#059669" data-color="059669" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#d97706" data-color="d97706" onclick="selectColor(this)"></div>
+        <div class="color-custom">
+          <span>Custom:</span>
+          <input type="color" id="customColor" value="#000000" onchange="setCustomColor(this)">
+        </div>
+      </div>
+
+      <button class="gen-btn" id="genBtn" onclick="generateQR()">
+        <span class="btn-icon">✦</span>
+        <span>QR Code তৈরি করুন</span>
+      </button>
+    </div>
+
+    <!-- Preview Card -->
+    <div class="gen-card" id="previewCard">
+      <div class="field-label"><span class="lbl-dot"></span> প্রিভিউ</div>
+
+      <!-- Empty state -->
+      <div class="preview-empty" id="previewEmpty">
+        <div class="empty-qr-art">📱</div>
+        <div class="empty-txt">উপরে টেক্সট লিখে "QR Code তৈরি করুন" বাটনে ক্লিক করুন</div>
+      </div>
+
+      <!-- Result -->
+      <div id="previewResult" style="display:none; text-align:center;">
+        <div class="qr-frame" id="qrFrameEl">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <img id="qrImg" src="" alt="QR Code" width="200">
+        </div>
+        <div class="qr-text-preview" id="qrTextPreview"></div>
+        <div class="action-row">
+          <button class="act-btn dl" onclick="downloadQR()">⬇ ডাউনলোড</button>
+          <button class="act-btn copy" onclick="copyText()">⎘ টেক্সট কপি</button>
+          <button class="act-btn share" onclick="shareQR()">↗ শেয়ার</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-gen -->
+
+  <!-- ═══ HISTORY TAB ═══ -->
+  <div class="tab-panel" id="panel-hist">
+
+    <div class="hist-header">
+      <div class="hist-count" id="histCount">0 টি QR</div>
+      <button class="clear-all-btn" onclick="clearAll()">সব মুছুন</button>
+    </div>
+
+    <div id="histEmpty" class="hist-empty">
+      <span class="big-ico">🕰️</span>
+      এখনো কোনো QR তৈরি হয়নি।<br>
+      প্রথমে একটি QR Code তৈরি করুন!
+    </div>
+
+    <div class="hist-grid" id="histGrid"></div>
+
+  </div><!-- /panel-hist -->
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-team">Bangladesh Anonymous Cyber Force</div>
+    <div class="footer-dev">
+      Developer: Ashraful Islam ·
+      <a href="https://t.me/ApurbaX" target="_blank" class="footer-tg">@ApurbaX</a>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- MODAL (History View) -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal-box" style="position:relative;">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div class="modal-title" id="modalTitle">QR Code</div>
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-qr-frame">
+      <img id="modalQRImg" src="" alt="QR" width="180">
+    </div>
+    <div class="modal-btns">
+      <button class="act-btn dl" onclick="downloadModal()">⬇ ডাউনলোড</button>
+      <button class="act-btn copy" onclick="closeModalDirect()">বন্ধ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+const STORE_KEY = 'qr_studio_history';
+const PROF_KEY  = 'qr_studio_profile';
+
+let history_  = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+let profile   = JSON.parse(localStorage.getItem(PROF_KEY)  || '{}');
+let selectedSize  = 200;
+let selectedColor = '000000';
+let currentQRUrl  = '';
+let currentText   = '';
+let modalDownloadUrl = '';
+let modalDownloadText = '';
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+(function init() {
+  loadProfile();
+  renderHistory();
+})();
+
+/* ══════════════════════════════════════
+   PROFILE
+══════════════════════════════════════ */
+function loadProfile() {
+  if (profile.name) {
+    document.getElementById('profileNameDisplay').innerHTML =
+      `${profile.name} <span class="edit-ico">✎</span>`;
+    document.getElementById('nameEditInput').value = profile.name;
+    document.getElementById('avatarPlaceholder').textContent =
+      profile.name.charAt(0).toUpperCase();
+  }
+  if (profile.avatar) {
+    document.getElementById('avatarImg').src = profile.avatar;
+    document.getElementById('avatarImg').style.display = 'block';
+    document.getElementById('avatarPlaceholder').style.display = 'none';
+  }
+}
+
+function toggleProfileEdit() {
+  const p = document.getElementById('profileEditPanel');
+  p.classList.toggle('open');
+}
+
+function saveName() {
+  const val = document.getElementById('nameEditInput').value.trim();
+  if (!val) { toast('নাম লিখুন!', 'err'); return; }
+  profile.name = val;
+  saveProfile();
+  document.getElementById('profileNameDisplay').innerHTML =
+    `${val} <span class="edit-ico">✎</span>`;
+  document.getElementById('avatarPlaceholder').textContent = val.charAt(0).toUpperCase();
+  document.getElementById('profileEditPanel').classList.remove('open');
+  toast('✅ নাম সেভ হয়েছে!');
+}
+window.saveName = saveName;
+
+function handleAvatar(input) {
+  if (!input.files?.[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    profile.avatar = e.target.result;
+    saveProfile();
+    document.getElementById('avatarImg').src = e.target.result;
+    document.getElementById('avatarImg').style.display = 'block';
+    document.getElementById('avatarPlaceholder').style.display = 'none';
+    toast('✅ ছবি আপডেট হয়েছে!');
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+window.handleAvatar = handleAvatar;
+
+function saveProfile() { localStorage.setItem(PROF_KEY, JSON.stringify(profile)); }
+
+/* ══════════════════════════════════════
+   GENERATOR
+══════════════════════════════════════ */
+function updateCharCount() {
+  const len = document.getElementById('qrInput').value.length;
+  const el  = document.getElementById('charCount');
+  el.textContent = `${len} / 2000`;
+  el.className = 'char-count' + (len > 1800 ? ' warn' : '');
+}
+
+function selectSize(btn) {
+  document.querySelectorAll('.size-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedSize = parseInt(btn.dataset.size);
+}
+window.selectSize = selectSize;
+
+function selectColor(el) {
+  document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedColor = el.dataset.color;
+  document.getElementById('customColor').value = '#' + selectedColor;
+}
+window.selectColor = selectColor;
+
+function setCustomColor(input) {
+  document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('active'));
+  selectedColor = input.value.replace('#', '');
+}
+window.setCustomColor = setCustomColor;
+
+async function generateQR() {
+  const text = document.getElementById('qrInput').value.trim();
+  if (!text) { toast('টেক্সট লিখুন!', 'err'); return; }
+
+  const btn = document.getElementById('genBtn');
+  btn.innerHTML = '<div class="spin-sm"></div><span>তৈরি হচ্ছে...</span>';
+  btn.disabled = true;
+
+  /* GOQR API */
+  const size   = `${selectedSize}x${selectedSize}`;
+  const color  = selectedColor;
+  const url    = `https://api.qrserver.com/v1/create-qr-code/?size=${size}&color=${color}&data=${encodeURIComponent(text)}&format=png&qzone=1&margin=10`;
+
+  /* Preload image */
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    currentQRUrl  = url;
+    currentText   = text;
+
+    /* Show preview */
+    document.getElementById('previewEmpty').style.display  = 'none';
+    document.getElementById('previewResult').style.display = 'block';
+    document.getElementById('qrImg').src   = url;
+    document.getElementById('qrImg').width = Math.min(selectedSize, 240);
+    const preview = text.length > 60 ? text.substring(0,60) + '…' : text;
+    document.getElementById('qrTextPreview').textContent = preview;
+
+    /* Save to history */
+    saveToHistory(text, url);
+
+    btn.innerHTML = '<span class="btn-icon">✦</span><span>QR Code তৈরি করুন</span>';
+    btn.disabled  = false;
+    toast('✅ QR Code তৈরি হয়েছে!', 'ok');
+  };
+  img.onerror = () => {
+    btn.innerHTML = '<span class="btn-icon">✦</span><span>QR Code তৈরি করুন</span>';
+    btn.disabled = false;
+    toast('সার্ভারে সমস্যা। আবার চেষ্টা করুন।', 'err');
+  };
+  img.src = url;
+}
+window.generateQR = generateQR;
+
+/* ══════════════════════════════════════
+   DOWNLOAD
+══════════════════════════════════════ */
+async function downloadQR() {
+  if (!currentQRUrl) return;
+  triggerDownload(currentQRUrl, currentText);
+}
+window.downloadQR = downloadQR;
+
+async function triggerDownload(url, text) {
+  try {
+    const res  = await fetch(url);
+    const blob = await res.blob();
+    const bUrl = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = bUrl;
+    a.download = `qr_${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(bUrl);
+    toast('⬇ ডাউনলোড শুরু হয়েছে!', 'ok');
+  } catch {
+    /* fallback: open in new tab */
+    window.open(url, '_blank');
+    toast('নতুন ট্যাবে খুলছে...', 'info');
+  }
+}
+
+function copyText() {
+  if (!currentText) return;
+  navigator.clipboard.writeText(currentText).then(() => {
+    toast('⎘ টেক্সট কপি হয়েছে!', 'ok');
+  }).catch(() => {
+    toast('কপি করা যায়নি।', 'err');
+  });
+}
+window.copyText = copyText;
+
+async function shareQR() {
+  if (!currentQRUrl || !navigator.share) {
+    toast('এই ব্রাউজারে শেয়ার সাপোর্ট নেই।', 'err');
+    return;
+  }
+  try {
+    await navigator.share({ title: 'QR Code', text: currentText, url: currentQRUrl });
+  } catch { /* user cancelled */ }
+}
+window.shareQR = shareQR;
+
+/* ══════════════════════════════════════
+   HISTORY
+══════════════════════════════════════ */
+function saveToHistory(text, url) {
+  const item = {
+    id:   Date.now(),
+    text,
+    url,
+    time: new Date().toLocaleString('bn-BD', { dateStyle:'short', timeStyle:'short' })
+  };
+  /* Remove duplicate */
+  history_ = history_.filter(h => h.text !== text);
+  history_.unshift(item);
+  if (history_.length > 50) history_.pop();
+  localStorage.setItem(STORE_KEY, JSON.stringify(history_));
+  renderHistory();
+}
+
+function renderHistory() {
+  const grid  = document.getElementById('histGrid');
+  const empty = document.getElementById('histEmpty');
+  const count = document.getElementById('histCount');
+
+  count.textContent = `${history_.length} টি QR`;
+
+  if (!history_.length) {
+    empty.style.display = 'block';
+    grid.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = history_.map(item => `
+    <div class="hist-card">
+      <div class="hist-qr-thumb">
+        <img src="${item.url}" alt="QR" loading="lazy">
+      </div>
+      <div class="hist-text" title="${item.text}">${item.text}</div>
+      <div class="hist-time">${item.time}</div>
+      <div class="hist-actions">
+        <button class="hist-btn view" onclick="viewHistItem(${item.id})">👁 দেখুন</button>
+        <button class="hist-btn del"  onclick="delHistItem(${item.id}, event)">🗑 মুছুন</button>
+      </div>
+    </div>
+  `).join('');
+}
+window.renderHistory = renderHistory;
+
+window.viewHistItem = function(id) {
+  const item = history_.find(h => h.id === id);
+  if (!item) return;
+  document.getElementById('modalText').textContent    = item.text;
+  document.getElementById('modalQRImg').src           = item.url;
+  document.getElementById('modalTitle').textContent   = 'QR Code';
+  modalDownloadUrl  = item.url;
+  modalDownloadText = item.text;
+  document.getElementById('modalOverlay').classList.add('show');
+};
+
+window.delHistItem = function(id, e) {
+  e.stopPropagation();
+  history_ = history_.filter(h => h.id !== id);
+  localStorage.setItem(STORE_KEY, JSON.stringify(history_));
+  renderHistory();
+  toast('🗑 মুছে ফেলা হয়েছে।', 'info');
+};
+
+function clearAll() {
+  if (!history_.length) return;
+  if (!confirm(`সব ${history_.length}টি QR মুছে ফেলবেন?`)) return;
+  history_ = [];
+  localStorage.setItem(STORE_KEY, JSON.stringify(history_));
+  renderHistory();
+  toast('সব মুছে ফেলা হয়েছে।', 'info');
+}
+window.clearAll = clearAll;
+
+/* ══════════════════════════════════════
+   MODAL
+══════════════════════════════════════ */
+window.closeModal = function(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+};
+window.closeModalDirect = function() {
+  document.getElementById('modalOverlay').classList.remove('show');
+};
+window.downloadModal = function() {
+  triggerDownload(modalDownloadUrl, modalDownloadText);
+};
+
+/* ══════════════════════════════════════
+   TABS
+══════════════════════════════════════ */
+window.switchTab = function(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b  => b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'hist') renderHistory();
+};
+
+/* ══════════════════════════════════════
+   TOGGLE PROFILE EDIT
+══════════════════════════════════════ */
+window.toggleProfileEdit = toggleProfileEdit;
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ── Enter to generate ── */
+document.getElementById('qrInput').addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') generateQR();
+});
+
+/* ── Stop profileBar click from propagating issues ── */
+document.getElementById('avatarWrap').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('avatarInput').click();
+});
+</script>
+</body>
+</html>
